@@ -1,0 +1,15 @@
+<project name="gopds">
+    <session end="20261129-145211" start="20261129-144050"/>
+    <session end="20261129-144050" start="20261129-142619"/>
+    <session end="20261129-140338" start="20261129-132309"/>
+    <session end="20261129-132309" start="20261129-131706"/>
+    <session end="20261129-131706" start="20261129-122010"/>
+    <help source="/home/jpl/.factory/dox/go1.14.4.chm" tag="Go Help"/>
+    <language>Go</language>
+    <toolkit>Raw</toolkit>
+    <created>20261129-122010</created>
+    <modified>20261129-145211</modified>
+    <main>%MAIN_FILE%</main>
+    <helpfiles/>
+    <sessions/>
+</project>
