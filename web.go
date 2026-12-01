@@ -144,7 +144,7 @@ func webHandler(w http.ResponseWriter, r *http.Request) {
 		            FROM books_authors_link l JOIN authors a ON a.id = l.author
 		            WHERE l.book = b.id), ''),
 		  COALESCE((SELECT GROUP_CONCAT(d.format, ',') FROM data d WHERE d.book = b.id), '')
-		FROM books b `+where+` ORDER BY b.sort LIMIT ? OFFSET ?`,
+		FROM books b `+where+` ORDER BY b.timestamp DESC LIMIT ? OFFSET ?`,
 		like, like, pageSize, (page-1)*pageSize)
 	if err != nil {
 		http.Error(w, "Database query failed", http.StatusInternalServerError)
