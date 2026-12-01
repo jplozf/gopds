@@ -1,11 +1,5 @@
 package main
 
-// Dans main.go :
-//   1. supprimer l'ancienne fonction opdsFeedHandler
-//   2. struct Content : Body string `xml:",chardata"`
-//   3. ajouter la route :
-//        http.HandleFunc("/{token}/opds/{library}/opensearch", tokenAuth(opensearchHandler))
-
 import (
 	"encoding/xml"
 	"fmt"
@@ -67,8 +61,8 @@ func opdsFeedHandler(w http.ResponseWriter, r *http.Request) {
 	like := "%" + q + "%"
 
 	const where = `WHERE b.title LIKE ? OR EXISTS (
-  								   							 					 						 		 									 							 			SELECT 1 FROM books_authors_link l JOIN authors a ON a.id = l.author
-  								   							 					 						 		 									 							 					WHERE l.book = b.id AND a.name LIKE ?)`
+	SELECT 1 FROM books_authors_link l JOIN authors a ON a.id = l.author
+	WHERE l.book = b.id AND a.name LIKE ?)`
 
 	var total int
 	if err := db.QueryRow("SELECT COUNT(*) FROM books b "+where, like, like).Scan(&total); err != nil {
@@ -77,14 +71,13 @@ func opdsFeedHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`
-  								   							 					 						 		 									 							 					 									 			SELECT b.id, b.title, b.timestamp, b.has_cover,
-  								   							 					 						 		 									 							 					 									 					  COALESCE((SELECT GROUP_CONCAT(a.name, ' & ')
-  								   							 					 						 		 									 							 					 									 					  		            FROM books_authors_link l JOIN authors a ON a.id = l.author
-  								   							 					 						 		 									 							 					 									 					  		            		            WHERE l.book = b.id), ''),
-  								   							 					 						 		 									 							 					 									 					  		            		            		  COALESCE((SELECT GROUP_CONCAT(d.format, ',') FROM data d WHERE d.book = b.id), '')
-  								   							 					 						 		 									 							 					 									 					  		            		            		  		FROM books b `+where+` ORDER BY b.timestamp DESC, b.id LIMIT ? OFFSET ?`,
-		like, like, opdsPageSize, (page-1)*opdsPageSize)
+	rows, err := db.Query(`SELECT b.id, b.title, b.timestamp, b.has_cover,
+	COALESCE((SELECT GROUP_CONCAT(a.name, ' & ')
+	FROM books_authors_link l JOIN authors a ON a.id = l.author
+	WHERE l.book = b.id), ''),
+	COALESCE((SELECT GROUP_CONCAT(d.format, ',') FROM data d WHERE d.book = b.id), '')
+	FROM books b `+where+` ORDER BY b.timestamp DESC, b.id LIMIT ? OFFSET ?`,
+	like, like, opdsPageSize, (page-1)*opdsPageSize)
 	if err != nil {
 		http.Error(w, "Database query failed", http.StatusInternalServerError)
 		log.Printf("Error querying books for library '%s': %v", libraryName, err)
@@ -201,11 +194,10 @@ func opensearchHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/opensearchdescription+xml; charset=utf-8")
 	fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		  <ShortName>gopds</ShortName>
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		    <Description>Recherche par titre ou auteur</Description>
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		      <InputEncoding>UTF-8</InputEncoding>
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		        <Url type="application/atom+xml" template="%s"/>
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		        </OpenSearchDescription>
-  								   							 					 						 		 									 							 					 									 					  		            		            		  													 			 																										 																																																								 																											 														 																												 					 												 								 											 		        `, tmpl)
+	<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+	<ShortName>gopds</ShortName>
+	<Description>Recherche par titre ou auteur</Description>
+	<InputEncoding>UTF-8</InputEncoding>
+	<Url type="application/atom+xml" template="%s"/>
+	</OpenSearchDescription>`, tmpl)
 }
