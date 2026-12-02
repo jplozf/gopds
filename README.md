@@ -39,7 +39,7 @@ sudo dnf install golang gcc
 ## Build
 
 ```bash
-git clone <your-repository-url> gopds
+git clone https://github.com/jplozf/gopds gopds
 cd gopds
 go mod init gopds        # only if there is no go.mod yet
 go mod tidy
