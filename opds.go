@@ -61,8 +61,8 @@ func opdsFeedHandler(w http.ResponseWriter, r *http.Request) {
 	like := "%" + q + "%"
 
 	const where = `WHERE b.title LIKE ? OR EXISTS (
-	SELECT 1 FROM books_authors_link l JOIN authors a ON a.id = l.author
-	WHERE l.book = b.id AND a.name LIKE ?)`
+		SELECT 1 FROM books_authors_link l JOIN authors a ON a.id = l.author
+		WHERE l.book = b.id AND a.name LIKE ?)`
 
 	var total int
 	if err := db.QueryRow("SELECT COUNT(*) FROM books b "+where, like, like).Scan(&total); err != nil {
@@ -71,13 +71,14 @@ func opdsFeedHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rows, err := db.Query(`SELECT b.id, b.title, b.timestamp, b.has_cover,
-	COALESCE((SELECT GROUP_CONCAT(a.name, ' & ')
-	FROM books_authors_link l JOIN authors a ON a.id = l.author
-	WHERE l.book = b.id), ''),
-	COALESCE((SELECT GROUP_CONCAT(d.format, ',') FROM data d WHERE d.book = b.id), '')
-	FROM books b `+where+` ORDER BY b.timestamp DESC, b.id LIMIT ? OFFSET ?`,
-	like, like, opdsPageSize, (page-1)*opdsPageSize)
+	rows, err := db.Query(`
+		SELECT b.id, b.title, b.timestamp, b.has_cover,
+		  COALESCE((SELECT GROUP_CONCAT(a.name, ' & ')
+		            FROM books_authors_link l JOIN authors a ON a.id = l.author
+		            WHERE l.book = b.id), ''),
+		  COALESCE((SELECT GROUP_CONCAT(d.format, ',') FROM data d WHERE d.book = b.id), '')
+		FROM books b `+where+` ORDER BY b.timestamp DESC, b.id DESC LIMIT ? OFFSET ?`,
+		like, like, opdsPageSize, (page-1)*opdsPageSize)
 	if err != nil {
 		http.Error(w, "Database query failed", http.StatusInternalServerError)
 		log.Printf("Error querying books for library '%s': %v", libraryName, err)
@@ -142,6 +143,20 @@ func opdsFeedHandler(w http.ResponseWriter, r *http.Request) {
 		return u
 	}
 
+	// Entrée de navigation "page précédente" en tête de liste : certains clients
+	// (comme Librera) n'exploitent que le lien rel="next" et ignorent "previous".
+	if page > 1 {
+		prev := Entry{
+			Title:   fmt.Sprintf("⬅ Page précédente (%d)", page-1),
+			ID:      fmt.Sprintf("urn:calibre:%s:page:%d:%s", libraryName, page-1, url.QueryEscape(q)),
+			Updated: time.Now().Format(time.RFC3339),
+			Author:  Author{Name: "gopds"},
+			Link:    []Link{{Rel: "subsection", Href: pageURL(page - 1), Type: opdsAtomType}},
+			Content: Content{Type: "text", Body: fmt.Sprintf("Revenir à la page %d", page-1)},
+		}
+		entries = append([]Entry{prev}, entries...)
+	}
+
 	feedLinks := []Link{
 		{Rel: "self", Href: pageURL(page), Type: opdsAtomType},
 		{Rel: "start", Href: self, Type: opdsAtomType},
@@ -159,7 +174,11 @@ func opdsFeedHandler(w http.ResponseWriter, r *http.Request) {
 		feedLinks = append(feedLinks, Link{Rel: "next", Href: pageURL(page + 1), Type: opdsAtomType})
 	}
 
-	title := fmt.Sprintf("%s (%d livres)", libraryName, total)
+	siteTitle := appConfig.Title
+	if siteTitle == "" {
+		siteTitle = "gopds"
+	}
+	title := fmt.Sprintf("%s - %s", siteTitle, libraryName)
 	if q != "" {
 		title = fmt.Sprintf("Recherche « %s » dans %s (%d résultats)", q, libraryName, total)
 	}
@@ -194,10 +213,11 @@ func opensearchHandler(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/opensearchdescription+xml; charset=utf-8")
 	fmt.Fprintf(w, `<?xml version="1.0" encoding="UTF-8"?>
-	<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
-	<ShortName>gopds</ShortName>
-	<Description>Recherche par titre ou auteur</Description>
-	<InputEncoding>UTF-8</InputEncoding>
-	<Url type="application/atom+xml" template="%s"/>
-	</OpenSearchDescription>`, tmpl)
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>gopds</ShortName>
+  <Description>Recherche par titre ou auteur</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Url type="application/atom+xml" template="%s"/>
+</OpenSearchDescription>
+`, tmpl)
 }

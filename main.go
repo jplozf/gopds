@@ -18,6 +18,7 @@ import (
 
 // Config holds all application configuration parameters.
 type Config struct {
+	Title     string            `json:"Title"`
 	Port      string            `json:"Port"`
 	CertFile  string            `json:"CertFile"`
 	KeyFile   string            `json:"KeyFile"`

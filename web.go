@@ -20,6 +20,7 @@ type WebBook struct {
 }
 
 type WebPage struct {
+	Title    string
 	Library  string
 	Token    string
 	Query    string
@@ -37,7 +38,7 @@ var pageTmpl = template.Must(template.New("page").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Library}} – gopds</title>
+<title>{{.Title}} - {{.Library}}</title>
 <style>
   :root { --bg:#fafaf8; --fg:#222; --card:#fff; --muted:#777; --accent:#8a3b12; --border:#e4e0d8; }
   @media (prefers-color-scheme: dark) {
@@ -171,7 +172,13 @@ func webHandler(w http.ResponseWriter, r *http.Request) {
 		books = append(books, b)
 	}
 
+	title := appConfig.Title
+	if title == "" {
+		title = "gopds"
+	}
+
 	data := WebPage{
+		Title:    title,
 		Library:  libraryName,
 		Token:    token,
 		Query:    q,
