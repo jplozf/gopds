@@ -80,7 +80,7 @@ The directory is created on first start. Create `~/.gopds/config.json`:
 
 | Key | Description |
 |-----|-------------|
-| `Title` | Title which will displayed as a description or tab's title. |
+| `Title` | Title that will be displayed as a description or tab title. |
 | `Port` | Listening address. Keep the leading colon (`":8443"`). |
 | `CertFile`, `KeyFile` | TLS certificate chain and private key, **relative to `~/.gopds`**. |
 | `LogFile` | Log file name, relative to `~/.gopds`. All logs go to this file, not to the terminal. |
